@@ -1,7 +1,20 @@
 const express = require('express');
 const cors = require('cors');
+
 const registerRoute = require('./Routes/Register');
 const loginRoute = require('./Routes/Login');
+const booksRoute = require('./Routes/Books');
+const savedBooksRoute = require('./Routes/SavedBooks');
+const userTransactionsRoute = require('./Routes/UserTransactions');
+const penaltiesRoute = require('./Routes/Penalties');
+const usersRoute = require('./Routes/Users');
+
+const BookManagementRoute = require('./Routes/BookManagement');
+const TagRoute = require('./Routes/Tags');
+const adminTransactionsRoute = require('./Routes/AdminTransactions');
+const ReportsRoute = require('./Routes/Reports');
+
+const { sql, config } = require('./dbConfig');
 
 const app = express();
 const port = 3000;
@@ -25,6 +38,18 @@ connectDB();
 
 app.use('/register', registerRoute);
 app.use('/login', loginRoute);
+app.use('/books', booksRoute);
+app.use('/savedBooks', savedBooksRoute);
+app.use('/userTransactions', userTransactionsRoute);
+app.use('/penalties', penaltiesRoute);
+app.use('/users', usersRoute);
+
+app.use('/bookManagement', BookManagementRoute);
+app.use('/tags', TagRoute);
+app.use('/adminTransactions', adminTransactionsRoute);
+app.use('/reports', ReportsRoute);
+
+app.use('/uploads', express.static('uploads'));
 
 // app.get('/users', async(req,res) => {
 //   try{
