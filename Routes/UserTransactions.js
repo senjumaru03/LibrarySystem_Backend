@@ -7,7 +7,7 @@ router.post('/', async (req, res) => {
   try {
     await sql.query`
     INSERT INTO userTransactions (userId, bookId, dateBorrowed, deadline, status, quantityBorrowed)
-    VALUES (${userId}, ${bookId}, GETDATE(), DATEADD(HOUR, 1, GETDATE()), 'On-Going', ${quantityBorrowed})
+    VALUES (${userId}, ${bookId}, GETDATE(), DATEADD(MINUTE, 1, GETDATE()), 'On-Going', ${quantityBorrowed})
     `;
 
     res.json({ success: true, message: 'Book borrowed successfully' });
@@ -45,7 +45,7 @@ router.put('/return', async (req, res) => {
       UPDATE userTransactions
       SET dateReturned = GETDATE(), status = 'Returned'
       WHERE userTransactionId = ${userTransactionId}
-    `;+
+    `;
 
     await sql.query`
       UPDATE BookDetails

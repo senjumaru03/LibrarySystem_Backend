@@ -44,7 +44,7 @@ router.put('/:userId', async (req, res) => {
 
 router.get('/', async (req, res) => {
   try {
-    const result = await sql.query`SELECT * FROM Users`;
+    const result = await sql.query`SELECT * FROM Users ORDER BY userId DESC`;
     res.json(result.recordset);
   } catch (err) {
     res.status(500).json({ error: err.message });

@@ -6,11 +6,11 @@ router.put('/update', async (req, res) => {
   try {
     await sql.query`
       UPDATE Penalties
-      SET amount = DATEDIFF(HOUR, ut.deadline, ISNULL(ut.dateReturned, GETDATE())) * 10,
-          status = 'Unpaid'
+      SET amount = DATEDIFF(MINUTE, ut.deadline, ISNULL(ut.dateReturned, GETDATE())) * 10,
+          status = 'Overdue'
       FROM Penalties p
       JOIN userTransactions ut ON p.userTransactionId = ut.userTransactionId
-      WHERE ut.deadline < GETDATE() AND ut.dateReturned IS NULL AND p.status = 'Unpaid'
+      WHERE ut.deadline < GETDATE() AND ut.dateReturned IS NULL AND p.status = 'Overdue'
     `;
     res.json({ success: true, message: 'Penalties updated' });
   } catch (err) {
@@ -35,18 +35,46 @@ router.get('/:userId', async (req, res) => {
 });
 
 router.put('/pay', async (req, res) => {
-  const { penalizedId } = req.body;
+  const { penalizedId, userTransactionId } = req.body;
+
   try {
     await sql.query`
       UPDATE Penalties
       SET status = 'Paid'
       WHERE penalizedId = ${penalizedId}
     `;
-    res.json({ success: true, message: 'Penalty paid successfully' });
+
+    await sql.query`
+      UPDATE userTransactions
+      SET status = 'Returned',
+          dateReturned = GETDATE()
+      WHERE userTransactionId = (
+        SELECT userTransactionId FROM Penalties WHERE penalizedId = ${penalizedId}
+      )
+    `;
+
+    await sql.query`
+      UPDATE BookDetails
+      SET availableBooks = availableBooks + ut.quantityBorrowed
+      FROM BookDetails b
+      JOIN userTransactions ut ON b.bookId = ut.bookId
+      JOIN Penalties p ON ut.userTransactionId = p.userTransactionId
+      WHERE p.penalizedId = ${penalizedId}
+    `;
+
+    await sql.query`
+      UPDATE userTransactions
+      SET dateReturned = GETDATE(), status = 'Returned'
+      WHERE userTransactionId = ${userTransactionId}
+    `;
+
+    res.json({ success: true, message: 'Penalty paid, book returned, inventory updated' });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
+;
+
 
 router.put('/markOverdue', async (req, res) => {
   try {
@@ -59,7 +87,7 @@ router.put('/markOverdue', async (req, res) => {
     await sql.query`
       INSERT INTO Penalties (userTransactionId, userId, amount, status)
       SELECT ut.userTransactionId, ut.userId,
-             DATEDIFF(HOUR, ut.deadline, GETDATE()) * 10, 'Unpaid'
+             DATEDIFF(MINUTE, ut.deadline, GETDATE()) * 10, 'Unpaid'
       FROM userTransactions ut
       WHERE ut.status = 'Overdue'
         AND NOT EXISTS (

@@ -16,6 +16,8 @@ const ReportsRoute = require('./Routes/Reports');
 
 const { sql, config } = require('./dbConfig');
 
+const cron = require('node-cron');
+
 const app = express();
 const port = 3000;
 
@@ -35,6 +37,23 @@ async function connectDB() {
   }
 }
 connectDB();
+
+cron.schedule('* * * * *', async () => {
+  try {
+    await sql.query`
+      UPDATE Penalties
+      SET amount = DATEDIFF(MINUTE, ut.deadline, GETDATE()) * 10
+      FROM Penalties p
+      JOIN userTransactions ut ON p.userTransactionId = ut.userTransactionId
+      WHERE ut.status = 'Overdue'
+        AND p.status = 'Overdue'
+        AND ut.deadline < GETDATE()
+    `;
+    console.log('Penalties updated automatically');
+  } catch (err) {
+    console.error('Error updating penalties:', err);
+  }
+});
 
 app.use('/register', registerRoute);
 app.use('/login', loginRoute);

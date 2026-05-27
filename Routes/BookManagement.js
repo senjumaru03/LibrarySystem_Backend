@@ -17,7 +17,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 router.get('/', async (req, res) => {
-  const result = await sql.query`SELECT * FROM BookDetails`;
+  const result = await sql.query`SELECT * FROM BookDetails Order By BookId DESC`;
   res.json(result.recordset);
 });
 
